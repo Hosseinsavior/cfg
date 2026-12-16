@@ -1,0 +1,46 @@
+
+name: Cloudflare IPv4 Collector
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '0 0 * * 6'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloudflare-ipv4-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Collect Cloudflare IPv4
+        run: python collect.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [[ -z "$(git status --porcelain list.json list.txt)" ]]; then
+            echo "No changes detected."
+            exit 0
+          fi
+
+          git add list.json list.txt
+          git commit -m "chore: update Cloudflare IPv4 ranges [skip ci]"
+          git push
